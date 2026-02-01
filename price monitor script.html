@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ADI Price Monitor</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" />
+  </head>
+
+  <style>
+    /* set a gradient moving background color of the body */
+    /* make the color more eyes friendly */
+    body {
+      background: linear-gradient(270deg, #e0f7fa, #ffe0b2, #c8e6c9, #f3e5f5);
+      background-size: 800% 800%;
+      animation: GradientAnimation 15s ease infinite;
+    }
+    @keyframes GradientAnimation {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    /* Make the body responsive */
+    @media screen and (max-width: 768px) {
+      body {
+        font-size: 14px;
+      }
+    }
+    
+
+    /* make it center aligned and use better colors */
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f0f0f0;
+      font-family: Arial, sans-serif;
+    }
+
+    h1 {
+      font-size: 3em;
+      color: #333;
+      margin-bottom: 20px;
+    }
+  </style>
+
+  <body>
+    <!-- simple price alert script, should print the token symbol and price in the center in h1 -->
+    <h1 class="text-center" id="price-display">ADI: $<span id="price-value">N/A</span></h1>
+    <!-- simple price alert script, should print the token symbol and price in the center in h1 -->
+    <h1 class="text-center" id="price-display">Asset Value: $<span id="asset-value">N/A</span></h1>
+     
+    <br> <br>
+    <!-- create a form which takes input for target asset value and your current asset holdings -->
+     <!-- create a form which takes input for target asset value and your current asset holdings -->
+    
+    <form class="form-group" id="target-form">
+      <label for="target-asset-value">Target Asset Value in USD:</label>
+      <input
+        class="form-control"
+        type="number"
+        id="target-asset-value"
+        name="target-asset-value"
+        required
+      />
+      <br />
+      <label for="current-asset-holdings">Current Asset Holdings in ADI:</label>
+      <input
+        class="form-control"
+        type="number"
+        id="current-asset-holdings"
+        name="current-asset-holdings"
+        required
+      />
+      <br />
+      <input class="btn btn-primary" type="submit" value="Check Target" />
+    </form>
+
+    <!-- note text saying, refresh the page to update target values -->
+     <!-- put refresh icon and make the text italic -->
+    <p class="text-center">
+      <i class="fas fa-sync-alt"></i> <i class="text-muted">Refresh the page to set new target values.</i>
+    </p>
+  </body>
+
+  <script>
+    // 🔔 simple beep sound
+    function playBeep() {
+      const audio = new Audio(
+        "https://actions.google.com/sounds/v1/alarms/beep_short.ogg",
+      );
+      audio.play();
+    }
+
+    let targetAssetValue = null;
+    let currentAssetHoldings = null;
+
+    const targetForm = document.getElementById("target-form");
+    const targetAssetValueInput = document.getElementById("target-asset-value");
+    const currentAssetHoldingsInput = document.getElementById(
+      "current-asset-holdings",
+    );
+
+    targetForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      targetAssetValue = parseFloat(targetAssetValueInput.value);
+      currentAssetHoldings = parseFloat(currentAssetHoldingsInput.value);
+
+      // hide the form on submit
+      targetForm.style.display = "none";
+
+      const CHECK_INTERVAL_MS = 5000; // every 4 seconds
+
+      // clear any existing intervals
+      if (window.priceCheckInterval) {
+        clearInterval(window.priceCheckInterval);
+      }
+      window.priceCheckInterval = setInterval(async () => {
+        let adiPrice;
+        // adiPrice = document.querySelector( '#gecko-coin-page-container > div.tw-col-start-1.\\32 lg\\:tw-row-span-1.\\32 lg\\:tw-pr-6.\\32 lg\\:tw-border-r.tw-border-gray-200.dark\\:tw-border-moon-700.tw-mt-3.\\32 lg\\:tw-mt-0 > div > div.tw-flex-1 > div:nth-child(2) > div.tw-font-bold.tw-text-gray-900.dark\\:tw-text-moon-50.tw-text-3xl.md\\:tw-text-4xl.tw-leading-10 > span' )?.innerText .replace('$', '') .trim();
+        const url =
+          "https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&ids=adi-token&symbols=adi";
+        const res = await fetch(url);
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const priceData = await res.json();
+        adiPrice = priceData["adi-token"]?.usd;
+
+        if (isNaN(adiPrice)) return;
+
+        const usd =
+          (currentAssetHoldings - currentAssetHoldings * (1 / 100)) *
+          (adiPrice - adiPrice * 0.0125);
+
+        console.log("ADI:", adiPrice, "USD:", usd);
+        document.getElementById("price-value").innerText = adiPrice;
+        document.getElementById("asset-value").innerText = usd.toFixed(4);
+
+        // if (usd > targetAssetValue || usd < targetAssetValue) {
+        if (usd > targetAssetValue) {
+          console.warn("🚨 TARGET HIT:", usd);
+          playBeep();
+          // alert(`USD crossed 3400 🚀\nCurrent: ${usd.toFixed(2)}`);
+        }
+      }, CHECK_INTERVAL_MS);
+    });
+  </script>
+</html>
